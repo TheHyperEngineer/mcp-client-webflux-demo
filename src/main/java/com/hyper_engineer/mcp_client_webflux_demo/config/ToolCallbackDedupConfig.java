@@ -1,21 +1,15 @@
 package com.hyper_engineer.mcp_client_webflux_demo.config;
 
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
-import java.lang.reflect.Proxy;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.tool.resolution.ToolCallbackResolver;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.*;
 
 @Configuration
 public class ToolCallbackDedupConfig {
@@ -35,7 +29,9 @@ public class ToolCallbackDedupConfig {
                 } else {
                     int i = 1;
                     String alt;
-                    do { alt = name + "_" + i++; } while (unique.containsKey(alt));
+                    do {
+                        alt = name + "_" + i++;
+                    } while (unique.containsKey(alt));
                     unique.put(alt, cb);
                 }
             }
@@ -64,7 +60,7 @@ public class ToolCallbackDedupConfig {
 
         Object proxy = Proxy.newProxyInstance(
                 ToolCallbackResolver.class.getClassLoader(),
-                new Class<?>[] { ToolCallbackResolver.class },
+                new Class<?>[]{ToolCallbackResolver.class},
                 handler);
 
         return (ToolCallbackResolver) proxy;
@@ -72,7 +68,7 @@ public class ToolCallbackDedupConfig {
 
     @SuppressWarnings("unchecked")
     private Map<String, ToolCallback> extractCallbacks(ToolCallbackProvider provider) {
-        String[] candidateMethods = new String[] { "getToolCallbacks", "toolCallbacks", "callbacks", "getCallbacks", "provideToolCallbacks" };
+        String[] candidateMethods = new String[]{"getToolCallbacks", "toolCallbacks", "callbacks", "getCallbacks", "provideToolCallbacks"};
         for (String mname : candidateMethods) {
             try {
                 Method m = provider.getClass().getMethod(mname);
