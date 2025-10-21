@@ -1,54 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AI Chat</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/css/bootstrap.min.css" rel="stylesheet">
-    <link href="/styles.css" rel="stylesheet">
 
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Small page styles -->
+    <style>
+        :root { --accent:#0d6efd; --muted:#f7f7f9; --avatar-size:44px; }
+        body { background: #f2f4f8; }
+        .chat-container { background: white; border-radius: 12px; box-shadow: 0 6px 20px rgba(18, 38, 63, 0.08); overflow: hidden; }
+        .chat-header { padding: 16px; border-bottom: 1px solid #eef2f7; }
+        .chat-messages { height: 52vh; overflow-y: auto; padding: 16px; background: var(--muted); }
+        .chat-input { padding: 12px; border-top: 1px solid #eef2f7; background: #fff; }
+        .message { margin-bottom: 12px; gap: 12px; align-items: flex-end; }
+        .message .avatar { width: var(--avatar-size); height: var(--avatar-size); border-radius: 8px; overflow: hidden; display:flex; align-items:center; justify-content:center; background:#fff; border:1px solid #e6e9ef; }
+        .message .message-content { background:#fff; padding:10px 12px; border-radius:10px; box-shadow: 0 1px 0 rgba(0,0,0,0.03); max-width: 70ch; white-space:pre-wrap; word-break:break-word; }
+        .message.incoming .message-content { background: #ffffff; }
+        .message.outgoing .message-content { background: #e7f0ff; }
+        .message-time { font-size: 11px; color:#6b7280; margin-top:4px; }
+        .message.outgoing { justify-content:flex-end; }
+        .message.outgoing .avatar { order: 2; }
+        .message.outgoing .message-content { order: 1; text-align: right; }
+        .message-textarea { resize: none; min-height: 48px; max-height:120px; }
+        .btn-send { display:flex; align-items:center; gap:8px; }
+        .small-muted { color:#6b7280; font-size:13px; }
+
+        /* Generating indicator styles */
+        .generating {
+          display:flex;
+          align-items:center;
+          gap:8px;
+          color:#6b7280;
+          font-size:13px;
+          padding:8px 12px;
+        }
+        .spinner-sm {
+          width:18px;
+          height:18px;
+          border:2px solid rgba(0,0,0,0.08);
+          border-top-color:var(--accent);
+          border-radius:50%;
+          animation:spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .placeholder-text { color:#9aa3b2; font-style:italic; }
+
+        /* Markdown content styling */
+        .markdown-content img { max-width: 100%; height: auto; display: block; margin: 6px 0; }
+        .markdown-content pre { background:#0b1220; color:#e6eef8; padding:10px; border-radius:8px; overflow:auto; }
+        .markdown-content code { background:#eef2f7; padding:2px 6px; border-radius:4px; font-family:Menlo,Monaco,monospace; }
+        .markdown-content blockquote { border-left:4px solid #e6eef7; padding-left:12px; color:#42506a; margin:8px 0; }
+    </style>
 </head>
 <body>
 <div class="container py-4">
     <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="chat-container position-relative">
-                <!-- Chat Header -->
+        <div class="col-12 col-md-8 col-lg-6">
+            <div class="chat-container">
                 <div class="chat-header d-flex align-items-center">
-                    <div class="avatar">
-                        <img src="/robot.svg" alt="Robot Avatar">
+                    <div class="me-3">
+                        <img src="/robot.svg" alt="Bot" style="width:44px;height:44px;border-radius:8px;">
                     </div>
                     <div>
                         <h5 class="mb-0">ChatBot</h5>
-                        <p class="mb-0"><span class="online-indicator"></span>Online</p>
+                        <div class="small-muted">Online</div>
                     </div>
+                    <div class="ms-auto small-muted">AI Chat</div>
                 </div>
 
-                <!-- Chat Messages -->
-                <div class="chat-messages" id="chatMessages">
-                    <!-- Incoming Message -->
-                    <div class="message d-flex incoming">
-                        <div class="avatar">
-                            <img src="/robot.svg" alt="Robot Avatar">
-                        </div>
+                <div id="chatMessages" class="chat-messages" aria-live="polite" aria-atomic="false">
+                    <!-- initial greeting -->
+                    <div class="message incoming d-flex">
+                        <div class="avatar"><img src="/robot.svg" alt="Bot" style="width:36px;height:36px;border-radius:6px;"></div>
                         <div>
-                            <div class="message-content">
-                                Hi there! How can I help you today?
-                            </div>
-                            <div class="message-time">10:03 AM</div>
+                            <div class="message-content">Hi there! Ask me anything.</div>
+                            <div class="message-time">now</div>
                         </div>
                     </div>
-
                 </div>
 
-                <!-- Chat Input -->
                 <div class="chat-input">
                     <div class="input-group">
-                        <textarea class="form-control message-textarea" placeholder="Type your message..." aria-label="Type your message"></textarea>
-                        <button class="btn btn-primary" type="button">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-send" viewBox="0 0 16 16">
-                                <path d="M15.854.146a.5.5 0 0 1 .11.54l-5.819 14.547a.75.75 0 0 1-1.329.124l-3.178-4.995L.643 7.184a.75.75 0 0 1 .124-1.33L15.314.037a.5.5 0 0 1 .54.11ZM6.636 10.07l2.761 4.338L14.13 2.576 6.636 10.07Zm6.787-8.201L1.591 6.602l4.339 2.76 7.494-7.493Z"/>
-                            </svg>
+                        <textarea id="messageInput" class="form-control message-textarea" placeholder="Type your message..." aria-label="Message"></textarea>
+                        <button id="sendBtn" class="btn btn-primary btn-send" type="button" aria-label="Send message">
+                            Send
                         </button>
                     </div>
                 </div>
@@ -57,83 +96,156 @@
     </div>
 </div>
 
+<!-- Optional JS libs -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.8/js/bootstrap.bundle.min.js"></script>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<!-- marked for Markdown -> HTML; DOMPurify to sanitize rendered HTML -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/5.1.1/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.1/purify.min.js"></script>
+
 <script>
+    // Elements
+    const messagesContainer = document.getElementById('chatMessages');
+    const input = document.getElementById('messageInput');
+    const sendBtn = document.getElementById('sendBtn');
 
-    const robotSvg = `<img src="/robot.svg" alt="Robot Avatar">`;
-
-    // Simple function to add a new message
-    function addMessage(content, isOutgoing = false) {
-        const messagesContainer = document.getElementById('chatMessages');
-        const now = new Date();
-        const timeString = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-
-        const messageDiv = document.createElement('div');
-        messageDiv.className = `message d-flex ${isOutgoing ? 'outgoing flex-row-reverse' : 'incoming'}`;
-
-        const avatarContent = isOutgoing ? 'Me' : robotSvg;
-
-        messageDiv.innerHTML = `
-                <div class="avatar">${avatarContent}</div>
-                <div class="${isOutgoing ? 'text-end' : ''}">
-                    <div class="message-content">
-                        ${content}
-                    </div>
-                    <div class="message-time">${timeString}</div>
-                </div>
-            `;
-
-        messagesContainer.appendChild(messageDiv);
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    function formatTime(date) {
+      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
 
-    // Handle auto-resize of textarea
-    const textarea = document.querySelector('.message-textarea');
-    textarea.addEventListener('input', function() {
-        this.style.height = 'auto';
-        this.style.height = (this.scrollHeight) + 'px';
-        // Set max height
-        if (this.scrollHeight > 100) {
-            this.style.height = '100px';
-        }
+    function escapeHtml(unsafe) {
+      return unsafe
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function addMessage(contentHtml, isOutgoing = false) {
+      const now = new Date();
+      const wrapper = document.createElement('div');
+      wrapper.className = 'message d-flex ' + (isOutgoing ? 'outgoing' : 'incoming');
+
+      const avatarHtml = isOutgoing
+        ? `<div class="avatar"><span style="font-size:14px;color:#374151">${'Me'.slice(0,2)}</span></div>`
+        : `<div class="avatar"><img src="/robot.svg" alt="Bot" style="width:36px;height:36px;border-radius:6px;"></div>`;
+
+      const contentHtmlBlock = `
+        ${avatarHtml}
+        <div>
+          <div class="message-content">${contentHtml}</div>
+          <div class="message-time">${formatTime(now)}</div>
+        </div>
+      `;
+
+      wrapper.innerHTML = contentHtmlBlock;
+      messagesContainer.appendChild(wrapper);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      return wrapper;
+    }
+
+    // For outgoing plain-text messages
+    function addOutgoingText(message) {
+      const safe = escapeHtml(message);
+      addMessage(safe, true);
+    }
+
+    // Add a "generating" placeholder and return its content container for updates
+    function addGeneratingPlaceholder() {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'message incoming d-flex';
+      wrapper.innerHTML = `
+        <div class="avatar"><img src="/robot.svg" alt="Bot" style="width:36px;height:36px;border-radius:6px;"></div>
+        <div style="flex:1">
+          <div class="message-content generating" id="genIndicator">
+            <div class="spinner-sm" aria-hidden="true"></div>
+            <div class="placeholder-text">Generating…</div>
+          </div>
+        </div>
+      `;
+      messagesContainer.appendChild(wrapper);
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      // return the .message-content element
+      return wrapper.querySelector('.message-content');
+    }
+
+    function setLoading(loading) {
+      sendBtn.disabled = loading;
+      if (loading) sendBtn.textContent = 'Sending...';
+      else sendBtn.textContent = 'Send';
+    }
+
+    // Render markdown safely to sanitized HTML
+    function renderMarkdownToSafeHtml(mdText) {
+      try {
+        const rawHtml = marked.parse(mdText || '');
+        return DOMPurify.sanitize(rawHtml, { ALLOWED_TAGS: false, ALLOWED_ATTR: false });
+      } catch (e) {
+        // fallback to escaped text
+        return escapeHtml(mdText || '(no response)');
+      }
+    }
+
+    // Send handler — uses GET /chat?query=... expecting plain text (which may contain Markdown)
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+      addOutgoingText(text);
+      input.value = '';
+      input.style.height = '48px';
+      setLoading(true);
+
+      // Insert generating placeholder and keep a reference to update it later
+      const placeholder = addGeneratingPlaceholder();
+
+      try {
+        const url = '/chat?query=' + encodeURIComponent(text);
+        const resp = await fetch(url, { method: 'GET', headers: { 'Accept': 'text/plain' } });
+        if (!resp.ok) throw new Error('Network response ' + resp.status);
+        const answer = await resp.text();
+
+        // Render answer as Markdown -> sanitized HTML and inject
+        const safeHtml = renderMarkdownToSafeHtml(answer || '(no response)');
+
+        // Replace placeholder content with rendered markdown; wrap with .markdown-content for styling
+        placeholder.classList.remove('generating');
+        placeholder.innerHTML = `<div class="markdown-content">${safeHtml}</div>`;
+
+        // append time element
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'message-time';
+        timeDiv.textContent = formatTime(new Date());
+        placeholder.parentElement.appendChild(timeDiv);
+      } catch (err) {
+        console.error('Chat error', err);
+        // Change placeholder to an error message
+        placeholder.classList.remove('generating');
+        placeholder.innerHTML = `<div class="message-content">Error: could not reach server</div>`;
+        const timeDiv = document.createElement('div');
+        timeDiv.className = 'message-time';
+        timeDiv.textContent = formatTime(new Date());
+        placeholder.parentElement.appendChild(timeDiv);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Auto-resize textarea
+    input.addEventListener('input', (e) => {
+      e.target.style.height = 'auto';
+      const newHeight = Math.min(e.target.scrollHeight, 120);
+      e.target.style.height = newHeight + 'px';
     });
 
-    // Add event listener to send button
-    document.querySelector('.btn-primary').addEventListener('click', function() {
-        const textarea = document.querySelector('.message-textarea');
-        const message = textarea.value.trim();
+    // Send on button click
+    sendBtn.addEventListener('click', sendMessage);
 
-        if (message) {
-            addMessage(message, true);
-            textarea.value = '';
-            textarea.style.height = '50px'; // Reset height
-
-            $.ajax({
-                    type: "POST",
-                    url: "/ask",
-                    dataType: 'json',
-                    contentType: 'application/json',
-                    data: JSON.stringify({ 'question': message }),
-                })
-                .done(function(response) {
-                    console.log("Success:", response);
-                    addMessage(response.answer);
-                })
-                .fail(function(jqXHR, textStatus, errorThrown) {
-                        console.error("Error:", textStatus, errorThrown);
-                        alert("Error fetching data.");
-                    }
-                );
-        }
-    });
-
-    // Add event listener for pressing Enter key (without shift for newline)
-    document.querySelector('.message-textarea').addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault(); // Prevent default newline
-            document.querySelector('.btn-primary').click();
-        }
+    // Enter to send, Shift+Enter for newline
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
     });
 </script>
 </body>
